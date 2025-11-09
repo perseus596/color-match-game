@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Color Match - Retro Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: 'VT323', monospace;
+            background: #1a1a1a;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-console {
+            background: linear-gradient(145deg, #8b8b8b 0%, #6a6a6a 100%);
+            border-radius: 30px;
+            padding: 40px 30px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 
+                0 20px 60px rgba(0, 0, 0, 0.8),
+                inset 0 2px 0 rgba(255, 255, 255, 0.2),
+                inset 0 -2px 10px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .game-console::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            right: 15px;
+            height: 3px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 2px;
+        }
+        
+        .game-console::after {
+            content: 'COLOR MATCH';
+            position: absolute;
+            top: 25px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 14px;
+            letter-spacing: 3px;
+            color: rgba(0, 0, 0, 0.3);
+        }
+        
+        .screen-container {
+            background: #9bbc0f;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 
+                inset 0 2px 10px rgba(0, 0, 0, 0.3),
+                inset 0 -2px 0 rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        
+        .screen-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 0, 0, 0.03) 0px,
+                rgba(0, 0, 0, 0.03) 1px,
+                transparent 1px,
+                transparent 2px
+            );
+            pointer-events: none;
+            border-radius: 15px;
+        }
+        
+        .game-screen {
+            position: relative;
+            z-index: 1;
+        }
+        
+        .score-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            font-size: 24px;
+            color: #0f380f;
+        }
+        
+        .stat-value {
+            transition: all 0.3s ease;
+        }
+        
+        .target-display {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        
+        .target-label {
+            font-size: 18px;
+            color: #306230;
+            margin-bottom: 10px;
+        }
+        
+        .target-color {
+            font-size: 48px;
+            font-weight: bold;
+            color: #0f380f;
+            text-shadow: 2px 2px 0 rgba(15, 56, 15, 0.2);
+        }
+        
+        .timer-bar-container {
+            width: 100%;
+            height: 12px;
+            background: #6b8c0f;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 20px;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+        
+        .timer-bar {
+            height: 100%;
+            background: #0f380f;
+            width: 100%;
+            transition: width 0.1s linear;
+            border-radius: 6px;
+        }
+        
+        .color-buttons {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .color-btn {
+            padding: 25px;
+            font-size: 24px;
+            font-family: 'VT323', monospace;
+            border: 4px solid rgba(0, 0, 0, 0.3);
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 
+                0 6px 0 rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.3);
+            position: relative;
+            color: white;
+            text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.3);
+        }
+        
+        .color-btn:active {
+            transform: translateY(4px);
+            box-shadow: 
+                0 2px 0 rgba(0, 0, 0, 0.3),
+                inset 0 2px 0 rgba(255, 255, 255, 0.3);
+        }
+        
+        .color-btn.correct {
+            animation: pulse 0.3s ease;
+        }
+        
+        .color-btn.wrong {
+            animation: wrong 0.3s ease;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        @keyframes wrong {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        @keyframes scorePopup {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); color: #ffd54f; }
+            100% { transform: scale(1); }
+        }
+        
+        .stat-value.celebrate {
+            animation: scorePopup 0.5s ease;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 25px;
+        }
+        
+        .control-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 20px;
+            font-family: 'VT323', monospace;
+            background: #4a4a4a;
+            color: #e0e0e0;
+            border: 3px solid #2a2a2a;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+            box-shadow: 
+                0 4px 0 #2a2a2a,
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .control-btn:active {
+            transform: translateY(3px);
+            box-shadow: 
+                0 1px 0 #2a2a2a,
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .difficulty-selector {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 12px;
+        }
+        
+        .difficulty-btn {
+            flex: 1;
+            padding: 10px;
+            font-size: 16px;
+            font-family: 'VT323', monospace;
+            background: #4a4a4a;
+            color: #e0e0e0;
+            border: 2px solid #2a2a2a;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .difficulty-btn.active {
+            background: #6a6a6a;
+            border-color: #fff;
+            color: #fff;
+        }
+        
+        .game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(155, 188, 15, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            border-radius: 15px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+        }
+        
+        .game-over-screen.show {
+            opacity: 1;
+            pointer-events: all;
+        }
+        
+        .game-over-title {
+            font-size: 56px;
+            color: #0f380f;
+            margin-bottom: 20px;
+        }
+        
+        .final-score {
+            font-size: 32px;
+            color: #306230;
+            margin-bottom: 10px;
+        }
+        
+        .high-score-note {
+            font-size: 24px;
+            color: #0f380f;
+        }
+        
+        .speaker-holes {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+        
+        .speaker-hole {
+            width: 6px;
+            height: 6px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 50%;
+        }
+        
+        @media (max-width: 600px) {
+            .game-console {
+                padding: 30px 20px;
+            }
+            
+            .target-color {
+                font-size: 36px;
+            }
+            
+            .color-btn {
+                padding: 20px;
+                font-size: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-console">
+        <div class="screen-container">
+            <div class="game-screen">
+                <div class="score-display">
+                    <div class="stat">
+                        SCORE: <span id="score" class="stat-value">0</span>
+                    </div>
+                    <div class="stat">
+                        BEST: <span id="highScore" class="stat-value">0</span>
+                    </div>
+                </div>
+                
+                <div class="target-display">
+                    <div class="target-label">MATCH THIS COLOR:</div>
+                    <div id="targetColor" class="target-color">PRESS START</div>
+                </div>
+                
+                <div class="timer-bar-container">
+                    <div id="timerBar" class="timer-bar"></div>
+                </div>
+                
+                <div id="colorButtons" class="color-buttons"></div>
+            </div>
+            
+            <div id="gameOverScreen" class="game-over-screen">
+                <div class="game-over-title">GAME OVER</div>
+                <div class="final-score">FINAL SCORE: <span id="finalScore">0</span></div>
+                <div id="highScoreNote" class="high-score-note"></div>
+            </div>
+        </div>
+        
+        <div class="difficulty-selector">
+            <button class="difficulty-btn active" onclick="setDifficulty('easy')">EASY</button>
+            <button class="difficulty-btn" onclick="setDifficulty('medium')">MEDIUM</button>
+            <button class="difficulty-btn" onclick="setDifficulty('hard')">HARD</button>
+        </div>
+        
+        <div class="controls">
+            <button id="startBtn" class="control-btn" onclick="startGame()">START</button>
+            <button class="control-btn" onclick="resetGame()">RESET</button>
+        </div>
+        
+        <div class="speaker-holes">
+            <div class="speaker-hole"></div>
+            <div class="speaker-hole"></div>
+            <div class="speaker-hole"></div>
+            <div class="speaker-hole"></div>
+            <div class="speaker-hole"></div>
+        </div>
+    </div>
+
+    <script>
+        // Sound effects using Web Audio API
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playSound(frequency, duration, type = 'sine') {
+            const oscillator = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+            
+            oscillator.frequency.value = frequency;
+            oscillator.type = type;
+            
+            gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + duration);
+            
+            oscillator.start(audioContext.currentTime);
+            oscillator.stop(audioContext.currentTime + duration);
+        }
+        
+        function playCorrectSound() {
+            playSound(523.25, 0.1); // C5
+            setTimeout(() => playSound(659.25, 0.15), 50); // E5
+        }
+        
+        function playWrongSound() {
+            playSound(130.81, 0.3, 'square'); // Low buzzer
+        }
+        
+        function playStartSound() {
+            playSound(392, 0.1); // G4
+            setTimeout(() => playSound(523.25, 0.1), 100); // C5
+            setTimeout(() => playSound(659.25, 0.2), 200); // E5
+        }
+        
+        function playGameOverSound() {
+            playSound(523.25, 0.2); // C5
+            setTimeout(() => playSound(466.16, 0.2), 200); // A#4
+            setTimeout(() => playSound(392, 0.2), 400); // G4
+            setTimeout(() => playSound(329.63, 0.4), 600); // E4
+        }
+        
+        function playButtonSound() {
+            playSound(440, 0.05); // Quick blip
+        }
+
+        const colors = {
+            easy: ['RED', 'BLUE', 'YELLOW', 'GREEN'],
+            medium: ['RED', 'BLUE', 'YELLOW', 'GREEN'],
+            hard: ['RED', 'BLUE', 'YELLOW', 'GREEN', 'PURPLE', 'ORANGE']
+        };
+        
+        const colorHex = {
+            'RED': '#e74c3c',
+            'BLUE': '#3498db',
+            'YELLOW': '#f1c40f',
+            'GREEN': '#2ecc71',
+            'PURPLE': '#9b59b6',
+            'ORANGE': '#e67e22'
+        };
+        
+        const difficulty = {
+            easy: 4000,
+            medium: 3000,
+            hard: 2000
+        };
+        
+        let currentDifficulty = 'easy';
+        let score = 0;
+        let highScore = 0;
+        let gameActive = false;
+        let currentTarget = '';
+        let timer;
+        let timeLeft;
+        
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const targetColorEl = document.getElementById('targetColor');
+        const colorButtonsEl = document.getElementById('colorButtons');
+        const timerBarEl = document.getElementById('timerBar');
+        const startBtn = document.getElementById('startBtn');
+        const gameScreen = document.querySelector('.game-screen');
+        const gameOverScreen = document.getElementById('gameOverScreen');
+        const finalScoreEl = document.getElementById('finalScore');
+        const highScoreNoteEl = document.getElementById('highScoreNote');
+        
+        function setDifficulty(level) {
+            playButtonSound();
+            if (gameActive) return;
+            currentDifficulty = level;
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+        }
+        
+        function startGame() {
+            playStartSound();
+            gameActive = true;
+            score = 0;
+            scoreEl.textContent = score;
+            startBtn.disabled = true;
+            gameOverScreen.classList.remove('show');
+            nextRound();
+        }
+        
+        function nextRound() {
+            if (!gameActive) return;
+            
+            const availableColors = colors[currentDifficulty];
+            currentTarget = availableColors[Math.floor(Math.random() * availableColors.length)];
+            
+            targetColorEl.textContent = currentTarget;
+            targetColorEl.style.color = '#0f380f';
+            
+            colorButtonsEl.innerHTML = '';
+            const shuffled = [...availableColors].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(color => {
+                const btn = document.createElement('button');
+                btn.className = 'color-btn';
+                btn.textContent = color;
+                btn.style.background = colorHex[color];
+                btn.onclick = () => checkAnswer(color, btn);
+                colorButtonsEl.appendChild(btn);
+            });
+            
+            startTimer();
+        }
+        
+        function startTimer() {
+            timeLeft = difficulty[currentDifficulty];
+            timerBarEl.style.width = '100%';
+            
+            const interval = 50;
+            timer = setInterval(() => {
+                timeLeft -= interval;
+                const percentage = (timeLeft / difficulty[currentDifficulty]) * 100;
+                timerBarEl.style.width = percentage + '%';
+                
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    gameOver();
+                }
+            }, interval);
+        }
+        
+        function checkAnswer(selectedColor, btn) {
+            if (!gameActive) return;
+            
+            clearInterval(timer);
+            
+            if (selectedColor === currentTarget) {
+                playCorrectSound();
+                btn.classList.add('correct');
+                score++;
+                scoreEl.textContent = score;
+                
+                // Celebrate every 10 points
+                if (score % 10 === 0) {
+                    scoreEl.classList.add('celebrate');
+                    setTimeout(() => scoreEl.classList.remove('celebrate'), 500);
+                }
+                
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreEl.textContent = highScore;
+                }
+                
+                setTimeout(() => {
+                    btn.classList.remove('correct');
+                    nextRound();
+                }, 300);
+            } else {
+                playWrongSound();
+                btn.classList.add('wrong');
+                setTimeout(() => {
+                    btn.classList.remove('wrong');
+                    gameOver();
+                }, 300);
+            }
+        }
+        
+        function gameOver() {
+            playGameOverSound();
+            gameActive = false;
+            finalScoreEl.textContent = score;
+            
+            if (score >= highScore && score > 0) {
+                highScoreNoteEl.textContent = '🏆 NEW HIGH SCORE! 🏆';
+            } else {
+                highScoreNoteEl.textContent = `BEST: ${highScore}`;
+            }
+            
+            gameOverScreen.classList.add('show');
+            startBtn.disabled = false;
+            startBtn.textContent = 'PLAY AGAIN';
+        }
+        
+        function resetGame() {
+            playButtonSound();
+            clearInterval(timer);
+            gameActive = false;
+            score = 0;
+            scoreEl.textContent = score;
+            targetColorEl.textContent = 'PRESS START';
+            targetColorEl.style.color = '#0f380f';
+            timerBarEl.style.width = '100%';
+            colorButtonsEl.innerHTML = '';
+            startBtn.textContent = 'START';
+            startBtn.disabled = false;
+            gameScreen.style.display = 'block';
+            gameOverScreen.classList.remove('show');
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (e.key === ' ' || e.key === 'Enter') {
+                if (!gameActive && !startBtn.disabled) {
+                    startGame();
+                }
+                return;
+            }
+            
+            if (!gameActive) return;
+            
+            const key = e.key.toUpperCase();
+            const availableColors = colors[currentDifficulty];
+            const color = availableColors.find(c => c[0] === key);
+            
+            if (color) {
+                const btn = Array.from(colorButtonsEl.children).find(
+                    b => b.textContent === color
+                );
+                if (btn) {
+                    btn.click();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
